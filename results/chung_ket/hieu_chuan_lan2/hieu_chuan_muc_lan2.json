@@ -1,0 +1,59 @@
+{
+ "a": 106.55,
+ "b": 1.05,
+ "r2": 0.9932,
+ "du_lon_nhat_db": 1.45,
+ "so_muc": 7,
+ "nen_dba": 39,
+ "dong": [
+  {
+   "tep": "GHI_0014",
+   "dbfs_a": -46.38,
+   "dba": 57
+  },
+  {
+   "tep": "GHI_0004",
+   "dbfs_a": -45.59,
+   "dba": 58.5
+  },
+  {
+   "tep": "GHI_0005",
+   "dbfs_a": -39.53,
+   "dba": 66.5
+  },
+  {
+   "tep": "GHI_0006",
+   "dbfs_a": -32.32,
+   "dba": 73
+  },
+  {
+   "tep": "GHI_0007",
+   "dbfs_a": -27.57,
+   "dba": 77
+  },
+  {
+   "tep": "GHI_0017",
+   "dbfs_a": -27.36,
+   "dba": 78
+  },
+  {
+   "tep": "GHI_0019",
+   "dbfs_a": -25.92,
+   "dba": 79
+  }
+ ],
+ "quy_tac": "Dùng MỌI mức hợp lệ (tệp phát đủ 30 s, có số UT353, mức ≥ nền + 10 dB), không chọn tập con; 7 mức thay vì 5 (khai Mục XVII).",
+ "loai": {
+  "GHI_0002": "phát dở 9 s",
+  "GHI_0003": "48,5 dB(A) < nền+10",
+  "GHI_0011": "48 dB(A) < nền+10, mất 3 gói",
+  "GHI_0008": "rỗng",
+  "GHI_0010": "rỗng",
+  "GHI_0012": "chưa có số UT353",
+  "GHI_0013": "chưa có số UT353",
+  "GHI_0015": "18 s, chưa có số",
+  "GHI_0016": "14 s, chưa có số",
+  "GHI_0009": "ngoài vỏ (65 dB(A), −37,22 dBFS(A)), chỉ để so vỏ"
+ },
+ "ket_luan": "ĐẠT: R² 0,9932 ≥ 0,99; dư lớn nhất 1,45 < 1,5 dB; hệ số góc 1,050. Loa max chỉ tới 79 dB(A) ở 1 m. Vỏ giảm ~4 dB; micro mới kém micro mượn ~5 dB (lần 1 đo ngoài vỏ: dB(A)=98,31+1,040×dBFS(A))."
+}

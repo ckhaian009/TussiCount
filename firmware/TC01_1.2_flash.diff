@@ -1,0 +1,144 @@
+diff --git a/firmware/van_hanh/TC01_Van_hanh/TC01_Van_hanh.ino b/firmware/van_hanh/TC01_Van_hanh/TC01_Van_hanh.ino
+index 57c14ca..64dcd07 100644
+--- a/firmware/van_hanh/TC01_Van_hanh/TC01_Van_hanh.ino
++++ b/firmware/van_hanh/TC01_Van_hanh/TC01_Van_hanh.ino
+@@ -1,6 +1,11 @@
+ // TussiCount – firmware VẬN HÀNH cho TC-01 (ESP32-S3 N16R8, INMP441, microSD). Arduino-ESP32 3.x (ESP-IDF 5).
+ //
+-// Bản vận hành KHÔNG có hàm ghi tệp âm thanh (Protocol mục 5, 14). Chỉ ghi ra thẻ nhớ:
++// Bản vận hành KHÔNG có hàm ghi tệp âm thanh (Protocol mục 5, 14).
++// Từ bản 1.2 (01/12/2026, Protocol 2.0 Mục XVII): nhật ký ghi vào FLASH TRÊN CHIP thay cho thẻ nhớ (tc_nhat_ky_flash.h),
++// lấy về máy tính qua USB bằng tools/v3/lay_nhat_ky.py (lệnh NK DUMP, kiểm SHA-256). CHỈ đổi nơi ghi nhật ký: chuỗi suy luận
++// (âm thanh, cửa sổ, hai mô hình, ngưỡng, gộp sự kiện) giữ nguyên từng dòng. Mỗi dòng nhật ký giữ nguyên nội dung và tệp
++// đích như trước (loại tệp + ngày lưu cùng bản ghi), nên lay_nhat_ky.py dựng lại đúng các tệp CSV dưới đây.
++// Thẻ nhớ (nếu có) chỉ còn dùng để đọc /cauhinh.txt và /thu_dong_nhat.wav. Trước đây ghi ra thẻ nhớ:
+ //   /<thiết bị>_<ngày>_su_kien.csv   mỗi sự kiện ho: thời điểm, độ dài, điểm tin cậy (mục 6)
+ //   /<thiết bị>_<ngày>_moi_phut.csv  mỗi phút: LAeq, LA90, điện áp, thời gian chạy, nhiệt độ chip, bộ nhớ trống
+ //                                        nhỏ nhất, suy luận lớn nhất, khung bị mất, NTP (mục 6, 16.5)
+@@ -40,6 +45,8 @@
+ #include "driver/i2s_std.h"
+ #include "tham_so.h"
+ #include "tham_chieu_dong_nhat.h"
++#include "tc_nhat_ky_flash.h"
++#include "tc_lenh_usb.h"
+ 
+ #if !CONFIG_IDF_TARGET_ESP32S3
+ #error "Firmware van hanh chi danh cho ESP32-S3 (Tools > Board: ESP32S3 Dev Module)"
+@@ -96,7 +103,10 @@ struct DongCho { uint32_t ngay; uint8_t loai; String noiDung; };   // loai: 0 su
+ static SemaphoreHandle_t khoaGhi;
+ static std::vector<DongCho> cho;
+ static volatile uint32_t loiThe = 0;
+-static bool theSanSang = false;
++static bool theSanSang = false;               // thẻ nhớ: chỉ để đọc cấu hình và tệp thử đồng nhất
++static TcNhatKyFlash nk;                       // nhật ký trên flash (thay ghi thẻ, bản 1.2)
++static bool flashSanSang = false;
++static SemaphoreHandle_t khoaNk;               // bảo vệ nk giữa tác vụ ghi và lệnh NK DUMP/XOA qua USB
+ static SPIClass spiThe(FSPI);
+ 
+ // cấu hình mạng
+@@ -183,31 +193,17 @@ static void xaHangCho() {
+   lay.swap(cho);
+   xSemaphoreGive(khoaGhi);
+   if (lay.empty()) return;
+-  // Wi-Fi phát làm sụt nguồn 3V3, thẻ dễ lỗi khi đang ghi (12–13/11): giữ dòng trong hàng chờ, ghi sau khi Wi-Fi tắt.
+-  if (wifiDangBat && lay.size() < 12000) {
+-    xSemaphoreTake(khoaGhi, portMAX_DELAY); cho.insert(cho.begin(), lay.begin(), lay.end()); xSemaphoreGive(khoaGhi);
+-    return;
+-  }
+-  if (!theSanSang) { theSanSang = moThe(); if (!theSanSang) { loiThe++; xSemaphoreTake(khoaGhi, portMAX_DELAY); cho.insert(cho.begin(), lay.begin(), lay.end()); if (cho.size() > 20000) cho.erase(cho.begin(), cho.begin() + (cho.size() - 20000)); xSemaphoreGive(khoaGhi); return; } }
+-  size_t i = 0;
+-  while (i < lay.size()) {
+-    uint32_t ngay = lay[i].ngay; uint8_t loai = lay[i].loai;
+-    char ten[64];
+-    snprintf(ten, sizeof ten, "%s/%s_%04lu-%02lu-%02lu_%s.csv", THU_MUC, TEN_THIET_BI, (unsigned long)(ngay / 10000),
+-             (unsigned long)(ngay / 100 % 100), (unsigned long)(ngay % 100), DUOI[loai]);
+-    bool moi = !SD.exists(ten);
+-    File f = SD.open(ten, moi ? FILE_WRITE : FILE_APPEND);
+-    if (!f && moThe()) { moi = !SD.exists(ten); f = SD.open(ten, moi ? FILE_WRITE : FILE_APPEND); }   // thử lại một lần
+-    if (!f) { Serial.printf("THE: khong mo duoc %s de ghi (moi=%d)\n", ten, moi); loiThe++; theSanSang = false; SD.end(); break; }
+-    if (moi) f.println(DAU_COT[loai]);
+-    while (i < lay.size() && lay[i].ngay == ngay && lay[i].loai == loai) { f.println(lay[i].noiDung); i++; }
+-    f.close();
+-  }
+-  if (i < lay.size()) {   // thẻ lỗi giữa chừng: giữ lại phần chưa ghi
+-    xSemaphoreTake(khoaGhi, portMAX_DELAY);
+-    cho.insert(cho.begin(), lay.begin() + i, lay.end());
++  if (!flashSanSang) {                         // không mở được flash: giữ hàng chờ (tối đa 20.000 dòng), đếm lỗi
++    loiThe++;
++    xSemaphoreTake(khoaGhi, portMAX_DELAY); cho.insert(cho.begin(), lay.begin(), lay.end());
++    if (cho.size() > 20000) cho.erase(cho.begin(), cho.begin() + (cho.size() - 20000));
+     xSemaphoreGive(khoaGhi);
++    return;
+   }
++  xSemaphoreTake(khoaNk, portMAX_DELAY);
++  for (const DongCho &d : lay)                 // cột loi_the của nhật ký mỗi phút từ bản 1.2 đếm lỗi ghi flash
++    if (!nk.ghi(d.loai, d.ngay, d.noiDung.c_str(), (uint16_t)d.noiDung.length())) loiThe++;
++  xSemaphoreGive(khoaNk);
+ }
+ 
+ // ======================================================================== âm thanh (lõi 0)
+@@ -412,9 +408,9 @@ static void tacVuNhatKy(void *) {
+                  String(ntpLechMs) + "," + String(nguonDongBo == 'N' ? "ntp" : nguonDongBo == 'D' ? "dien_thoai" : "") + "," +
+                  String(WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0) + "," + String(loiThe) + "," + String(wifiDangBat ? 1 : 0);
+       choGhi(ngayTep(phutTruoc * 1000.0), 2, d);
+-      Serial.printf("[%s] LAeq %.1f LA90 %.1f dBFS | suy luan max %lu ms | su kien %lu | khung mat %lu | NTP lech %d ms | the %s\n",
++      Serial.printf("[%s] LAeq %.1f LA90 %.1f dBFS | suy luan max %lu ms | su kien %lu | khung mat %lu | NTP lech %d ms | flash %s\n",
+                     gioVN(phutTruoc * 1000.0, false).c_str(), laeq, la90, (unsigned long)suyLuanMaxMs,
+-                    (unsigned long)suKienTrongPhut, (unsigned long)khungTranI2S, ntpLechMs, theSanSang ? "OK" : "LOI");
++                    (unsigned long)suKienTrongPhut, (unsigned long)khungTranI2S, ntpLechMs, flashSanSang ? "OK" : "LOI");
+       if (!isnan(laeq)) { laeq10 += pow(10.0, laeq / 10.0); dem10++; }
+       struct tm gp; localtime_r(&phutTruoc, &gp);
+       if (gp.tm_min % 10 == 9) {   // vừa hết khối 10 phút: gửi gói tổng hợp (16.5; số liệu chính vẫn lấy từ thẻ)
+@@ -532,7 +528,7 @@ static void khoiDongTrang() {
+     snprintf(b, sizeof b, "{\"tb\":\"%s\",\"co_gio\":%s,\"gio\":%.0f,\"lan_cuoi\":%ld,\"nguon\":\"%s\",\"lech\":%d,"
+              "\"su_kien\":%lu,\"the\":%s,\"suy_luan\":%lu}", TEN_THIET_BI, coMoc ? "true" : "false", gioThietBiMs(),
+              (long)ntpLanCuoi, nguonDongBo == 'N' ? "NTP" : "điện thoại", ntpLechMs, (unsigned long)sttSuKien,
+-             theSanSang ? "true" : "false", (unsigned long)suyLuanMaxMs);
++             flashSanSang ? "true" : "false", (unsigned long)suyLuanMaxMs);
+     may.send(200, "application/json; charset=utf-8", b);
+   });
+   may.begin();
+@@ -605,13 +601,21 @@ void setup() {
+ 
+   khoaMuc = xSemaphoreCreateMutex();
+   khoaGhi = xSemaphoreCreateMutex();
++  khoaNk = xSemaphoreCreateMutex();
++  tc_lenh_usb_bat_dau(khoaNk);
++  {
++    TcFlashIO io;
++    flashSanSang = tc_flash_io_esp32(&io) && nk.mo(io);
++    Serial.printf("Nhat ky flash: %s · %lu sector · sector %lu · stt ke %lu · ban ghi do khi mo %lu\n", flashSanSang ? "OK" : "LOI",
++                  (unsigned long)nk.so_sector, (unsigned long)nk.sector_hien, (unsigned long)nk.stt_ke, (unsigned long)nk.ban_ghi_hong_khi_mo);
++  }
+   vong = (int16_t *)heap_caps_malloc(VONG * sizeof(int16_t), MALLOC_CAP_SPIRAM);
+   cuaSo = (float *)heap_caps_malloc(CUA_SO * sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+   if (!cuaSo) cuaSo = (float *)heap_caps_malloc(CUA_SO * sizeof(float), MALLOC_CAP_SPIRAM);
+   if (!vong || !cuaSo) { Serial.println("LOI: khong cap phat duoc bo nho"); for (;;) delay(1000); }
+ 
+   theSanSang = moThe();
+-  Serial.println(theSanSang ? "The nho: OK" : "The nho: LOI - van chay, se thu lai moi 10 giay");
++  Serial.println(theSanSang ? "The nho: co (chi doc cau hinh, tep thu dong nhat)" : "The nho: khong co (binh thuong tu ban 1.2)");
+   if (theSanSang) { docCauHinh(); thuDongNhat(); }
+ 
+   if (!khoiDongMic()) { Serial.println("LOI: khong khoi dong duoc micro I2S"); for (;;) delay(1000); }
+@@ -632,6 +636,7 @@ void setup() {
+ 
+ void loop() {
+   static uint32_t t = 0;
++  tc_lenh_usb_xu_ly(nk);                     // NK?, NK DUMP, NK XOA (tc_lenh_usb.h)
+   dieuKhienWifi();
+   if (wifiDangBat) may.handleClient();
+   if (!coMoc && millis() - t > 10000) {
+diff --git a/firmware/van_hanh/TC01_Van_hanh/tham_so.h b/firmware/van_hanh/TC01_Van_hanh/tham_so.h
+index 4667451..1e829b2 100644
+--- a/firmware/van_hanh/TC01_Van_hanh/tham_so.h
++++ b/firmware/van_hanh/TC01_Van_hanh/tham_so.h
+@@ -5,7 +5,7 @@
+ 
+ // ---------- Thiết bị ----------
+ #define TEN_THIET_BI "TC-01"
+-#define PHIEN_BAN_FW "van-hanh-1.1"
++#define PHIEN_BAN_FW "van-hanh-1.2-flash"   // 1.2: nhật ký ghi flash trên chip (Mục XVII, 01/12/2026)
+ 
+ // ---------- Mô hình ----------
+ // Thiết bị chấm MỌI cửa sổ bằng CẢ HAI mô hình (v1 = Impulse #2, v2 = Impulse #3 tăng cường) và ghi điểm của cả hai

@@ -1143,6 +1143,28 @@ e\) **Căn cứ pháp lý:** Luật Bảo vệ dữ liệu cá nhân số 91/202
 | 5 | 26/11/2026 | Bản ghi thử TC-02 khoảng 12:43–16:48 ngày 26/11 tại vị trí ghi hành lang tầng 2, có biển “Đang ghi âm” nhưng không thông báo trước 24 giờ (Mục XVI.b). Bản ghi chỉ dùng để kiểm tra thẻ, không dùng cho phân tích nào, và bị xóa. | Kiểm tra thẻ trong điều kiện ghi thật trước các buổi có người tham gia. |
 | 6 | 26/11/2026 | Lùi lịch: đo đáp ứng xung (26/11 17:15–18:45) và ghi tiếng ho (26/11 19:00–20:30) chuyển sang Chủ nhật 29/11, ngày dự phòng; phân nhóm (Mục V.1b) chạy lúc 20:10 ngày 26/11 thay vì 17:00, vẫn trước buổi ghi đầu tiên có người tham gia. Từ 28/11, mọi buổi ghi dùng thẻ mới, chỉ sau khi thẻ qua phép thử ghi–đọc lại trên máy tính và một bản ghi thử 2–3 giờ trên TC-02 sạch 100%. Buổi nào hỏng lần nữa thì không còn ngày bù trước khi đóng băng; khi đó báo cáo thiếu dữ liệu tại Mục XVII. | Thẻ lỗi (dòng 1), không có thẻ thay thế trước chiều 27/11. Buổi ghi tiếng ho có 12 người, mất dữ liệu thì không làm lại được. |
 | 7 | 01/12/2026 | Firmware vận hành TC-01 đổi từ van-hanh-1.1 sang van-hanh-1.2-flash: nhật ký vận hành (sự kiện, điểm cửa sổ, tóm tắt mỗi phút, đồng bộ giờ) ghi vào phân vùng FAT trên flash của chip (sơ đồ phân vùng “16M Flash (3MB APP/9.9MB FATFS)”) thay cho thẻ microSD. Mỗi bản ghi có CRC32, ghi nối tiếp quay vòng theo sector 4.096 byte; nhật ký lấy ra qua cáp USB bằng lệnh NK DUMP kèm SHA-256 (tools/v3/lay_nhat_ky.py), tệp CSV giữ nguyên tên và cột như khi ghi thẻ. Chỉ đổi nơi ghi nhật ký (hàm xaHangCho, khởi tạo flash, vòng nhận lệnh USB, trang trạng thái); chuỗi suy luận (đặc trưng, mô hình v1/v2, ngưỡng, bộ lọc sau) giữ nguyên. Thư viện nhật ký đã thử trên máy tính: 3.000 vòng, 1.418 lần cắt điện ngẫu nhiên, 0 bản ghi lỗi. Phép thử đồng nhất bit trên chip và chạy liên tục 24 giờ thực hiện trước khi đóng băng 02/12. | Thẻ nhớ không tin cậy (dòng 1): lỗi ghi làm mất dữ liệu, không có thẻ thay thế bảo đảm trước vòng Chung kết. |
+| 8 | 29/11/2026 | Thu âm TC-02 qua cáp USB vào laptop (firmware ghi-usb-1.1 + ghi_usb.py) thay cho thẻ nhớ. | Thẻ nhớ mua về là thẻ giả/hỏng, mất dữ liệu nhiều lần. |
+| 9 | 29/11/2026 | Đo TussiBridge vào sáng 29/11 thay vì ngày dự kiến; phễu B không lót nỉ; bước chỉnh tần số không thấy hõm chặn nên giữ miếng chêm danh định 2-2-2; số liệu dựa trên nhiễu hồng bị loại vì SNR chỉ 0–3 dB, chỉ dùng xung quét. | Lịch học; nhóm chưa chuẩn bị nỉ; nhiễu hồng không đủ mức so với nền. |
+| 10 | 29/11/2026 | Buổi hội thoại theo kịch bản dời sang 14:22 ngày 29/11. | Lịch của người tham gia; tất cả đồng ý. |
+| 11 | 30/11/2026 | TC-02 ghi nhật ký vận hành (sự kiện, điểm cửa sổ, tóm tắt mỗi phút, đồng bộ giờ) vào bộ nhớ flash trên chip, dùng cùng thư viện nhật ký với TC-01 (dòng 7), thay cho thẻ nhớ; lấy ra qua USB bằng NK DUMP kèm SHA-256. | Thẻ nhớ không tin cậy (xem dòng 8). |
+| 12 | 30/11/2026 | Vạch đo hành lang xếp thành hai hàng T (sát tường có TC-02) và P (tường đối diện), 1–5 m; TC-02 gắn tường dọc vuông góc với cửa B2.103; B2.103 và B2.101 ở hai đầu hành lang. | Mặt bằng thực tế khác sơ đồ dự kiến. |
+| 13 | 30/11/2026 | Đo đáp ứng xung 17:30–18:05; 13 vị trí (Đ1 mở ở 3 phòng, 10 vị trí hành lang) bị cắt đỉnh ở micro TC-02 (6–15 % mẫu trong lúc quét), B2.102 Đ2 đóng có 3 lần quét yếu dần. Đo lại 20:47–21:04 bằng tệp quét giảm 18 dB (xung_quet_48k_tru18dB.wav), âm lượng laptop giữ nguyên; B2.102 Đ2 đóng đo lại bằng tệp gốc. Mỗi vị trí bỏ các lần quét dính cắt đỉnh hoặc tiếng ồn đột ngột trước khi lấy trung bình (lam_ir.py). | Micro quá tải khi loa gần; hình dạng đáp ứng xung không phụ thuộc mức phát. |
+| 14 | 30/11/2026 | Ghi tiếng ho từ 21:24 (nhóm A) đến 22:22 (nhóm B), thay cho 19:00 ngày 26/11. Nhóm B ghi sau 22:00 với sự cho phép của thầy Nguyễn Thành Lượng. Trang bấm giờ có thêm thẻ “Chung kết” (12 mã TNV, 4 vị trí × 5 lần, dấu “?”). | Lịch người tham gia; quy định giờ KTX. |
+| 15 | 30/11/2026 | Đồng hồ điện thoại bấm giờ lệch laptop khoảng 22 s; độ lệch ước lượng riêng cho từng tệp bằng cách khớp chuỗi giờ bấm với khởi đầu xung dải 2–6 kHz (gan_nhan_ho.py), đối chiếu với bíp đồng bộ. Gán nhãn tiếng ho bán tự động, kiểm bằng phổ đồ: 112/121 tự tin, 6 cần duyệt, 3 không thấy (đều ở PĐ). 69/111 đoạn ho có cắt đỉnh ngắn ở micro (kể cả P5); hệ số khuếch đại giữ nguyên. | Quy trình gốc gán nhãn thủ công; thời gian không đủ. Giữ hệ số khuếch đại để không đổi chuỗi xử lý đã đăng ký. |
+| 16 | 30/11/2026 | Nhãn bấm giờ nhóm B lưu trên máy chủ trang bấm giờ, có bản chụp CSV và SHA-256 trong khoa/SHA256_ho.txt lúc 22:29. | Bảo đảm dữ liệu nhóm B không bị sửa sau khi ghi. |
+| 17 | 30/11/2026 | Tiếng ồn nền 26/11: đoạn tiếng nói (VI.2c) được phát hiện tự động (tự tương quan cao độ 80–400 Hz, tach_nhieu.py) thay vì đánh dấu thủ công: 0 s ở phần huấn luyện, 23,6 s ở phần hiệu chỉnh. | Thời gian không đủ; ngưỡng đã kiểm trên bản hội thoại 29/11. |
+| 18 | 01/12/2026 | Tăng cường v3-1 áp dụng cho toàn bộ tập huấn luyện mở trên Edge Impulse (6.362 ho + 6.812 không ho, gồm cả Common Voice), thay cho 12.724 đoạn đáp ứng xung tổng hợp (bị vô hiệu hoá, không xoá). Mẫu âm khó v3-2 gồm hội thoại cặp C1, C2 cắt 2 s và ồn huấn luyện cắt 1 s bước 0,5 s. | Hiện thực hoá Mục VI.6 với dữ liệu sẵn có trên dự án. |
+| 19 | 01/12/2026 | Thứ tự bóc tách v3: v3-2 và v3-3 lỡ chồng lên v3-1 (đã bị loại); chạy lại nhánh đúng thứ tự Impulse #7 = v2 + mẫu âm khó (cùng cấu hình huấn luyện v2). #7 đạt VII.4 so với v2 (FP/giờ_hc 4→3, S_hc 12,2→11,6 %) nên TC-02 dùng #7, θ 0,85, k 1, g 0, chỉ chạy một mô hình (firmware tc02-van-hanh-1.1). Cả v2 và #7 bắt 0/20 tiếng ho thật P1/P3 ở ngưỡng vận hành. | Sửa lỗi thứ tự bước trong quy tắc giữ hoặc bỏ. |
+| 20 | 01/12/2026 | Trả micro về TC-01 và hiệu chuẩn mức lần 2 cho micro mới của TC-02 làm ngày 01/12 (18:02–18:25) thay vì trước 12:00 30/11; TC-02 trong vỏ, loa 1 m, nền 39 dB(A). Loa chỉ đạt tối đa 79 dB(A) nên dùng mọi mức hợp lệ (7 mức, 57–79 dB(A)) thay vì 5 mức: dB(A) = 106,55 + 1,050 × dBFS(A), R² 0,9932, dư lớn nhất 1,45 dB (hieu_chuan_muc_lan2.json). Đo phụ ngoài vỏ: vỏ giảm ~4 dB; micro mới kém micro mượn ~5 dB. | Lịch; công suất loa. Dùng mọi mức hợp lệ để không chọn tập con sau khi thấy kết quả. |
+| 21 | 01/12/2026 | Cân bằng khuếch đại (IX.b) đo 21:11–21:15 ngày 01/12: TC-01 (hệ số 8) cao hơn TC-02 (hệ số 4) 9,3 dB. TC-02 đặt hệ số 12 (firmware tc02-van-hanh-1.2), phương trình hiệu chuẩn quy về hệ số 12: dB(A) = 96,53 + 1,050 × dBFS(A). Kiểm tra trên tập hiệu chỉnh tăng 6,1 dB: cấu hình đã chọn không xấu đi (S_hc 12,8 %, FP 3/giờ). | Đúng Mục IX.b; dữ liệu hiệu chỉnh ghi ở hệ số 4 bằng micro mượn nhạy hơn. |
+| 22 | 01/12/2026 | Phép thử 10.000 gói Gateway (XI.3.d) chiều 01/12 đạt 97,27 % (chưa đạt 99 %); tỉ lệ mất tăng 3–5 lần trong các khoảng phát nhiễu hồng qua loa Bluetooth. Chạy lại 21:30–22:03 ngày 01/12 khi tắt Bluetooth: 9.996/10.000 = 99,96 %, ĐẠT (dem_goi_212957.csv). | Nhiễu 2,4 GHz; ESP-NOW broadcast 2 dBm không gửi lại. |
+| 23 | 02/12/2026 | Phép thử đồng nhất bit (VIII.1.a) làm qua cáp USB: laptop gửi tệp 60 s, TC-02 giữ trong PSRAM và chấm 119 cửa sổ bằng đúng hàm của firmware (thu_bit_exact_usb.py), thay cho tệp trên thẻ nhớ. ĐẠT 12:25 (bản 1.2) và 17:33 (bản 1.3): 119/119 lệch 0 bậc, 117 ms. | TC-02 không còn thẻ nhớ (dòng 15, 11). |
+| 24 | 02/12/2026 | Đo xác nhận cân bằng khuếch đại (IX.b) ở hệ số 12: TC-01 cao hơn 2,4 dB; đổi chỗ hai máy: 0,9 dB → chênh do máy 1,65 dB > 1 dB. TC-02 đặt hệ số 14 (firmware tc02-van-hanh-1.3, chỉ đổi tham_so.h), HC_B 95,12. Mô phỏng tập hiệu chỉnh +7,44 dB: S_hc 12,2 %, FP 3/giờ (không xấu đi). Nhãn phiên bản 8 ký tự trong gói ESP-NOW vẫn ghi “tc02v1.2”; không nạp lại để giữ đúng bản đã qua phép thử đồng nhất. | Đúng Mục IX.b; phép đo 01/12 chỉ ở một vị trí. |
+| 25 | 02/12/2026 | Chạy thử 24 giờ (VIII.1.b) từ 18:20 ngày 02/12 đến 18:20 ngày 03/12, sau khi đóng băng; Gateway chạy sạc dự phòng với firmware TC_Gateway_Pin (ghi sổ số thứ tự gói “min” vào bộ nhớ NVS, đọc bằng lệnh USB), thay cho laptop ghi liên tục. Nếu không đạt: xử lý theo VIII.2.d. | Bit-exact và cân bằng phải xong trước; laptop không ở lại 24 giờ được. |
+| 26 | 02/12/2026 | Công cụ lay_nhat_ky.py và thu_bit_exact_usb.py sửa cách mở cổng (đặt DTR/RTS trước khi mở) vì bản cũ làm mạch khởi động lại; lúc 17:09–17:10 ngày 02/12 hai máy khởi động lại, mất giờ đến khi đồng bộ lại 17:20–17:21. | Lỗi công cụ, không đổi firmware. |
+| 27 | 02/12/2026 | Nghiệm thu TussiPod-5 (Mục XIII) lùi khỏi 01/12; firmware TP5_Van_hanh viết 02/12, thử trên bàn 03/12; nghiệm thu với 10 người lúc 17:00–18:00 thứ Sáu 04/12/2026 (dự phòng: 17:00–18:00 thứ Bảy 05/12) (cần MOSFET quạt; chưa có thì ghi nhận vệ sinh bằng lau cồn, không có quạt hút). | Linh kiện (MOSFET, điện trở) về muộn; ưu tiên TC-02. |
+| 28 | 03/12/2026 | Đóng băng lùi từ 12:00 ngày 01/12 sang 11:32 ngày 03/12; K1 lùi từ 19:00 ngày 02/12 sang 21:00–22:00 ngày 03/12. K3 (sinh hoạt tự nhiên, ghi âm) lùi sang 19:00–22:00 thứ Sáu 04/12 (thông báo trước 19:00 ngày 03/12; TC-02 ghi qua cáp USB bằng ghi-usb-1.1 thay chương trình hiệu chuẩn ghi thẻ, xem dòng 8). K2 (phát lại) lùi sang 19:00–20:00 thứ Bảy 05/12. Tháo thiết bị sau K2 ngày 05/12 (thay 04/12). Gán nhãn K3 ngày 05/12 (sau K2) và sáng 06/12; chấm K1–K3 một lần chiều 06/12, trước hạn nộp slide 07/12. Ngày xoá ghi âm 10/12 giữ nguyên. Trình tự Mục IV.1 giữ nguyên (đóng băng trước mọi dữ liệu kiểm định). | Hệ quả dòng 19–25. |
+| 29 | 03/12/2026 | Phân tích Mục XII (đo 29/11, 9 lần theo thứ tự hạt giống 2026, chỉ xung quét): độ lợi chèn trung bình 250–1.000 Hz A −0,15 dB (SD 0,11), B +0,13 dB (SD 0,88); độ lặp lại của trạng thái 0 ±0,9 dB. Tiêu chí (i) ≥ 3 dB: cả hai không đạt (H4 không được ủng hộ). Tiêu chí (ii): B − A tại 2,14/2,52/2,86 kHz −0,2/−0,6/+0,3 dB, 0/3 không đạt. Theo XII.đ dùng biến thể B cho ô PĐ+B của K2; chênh A–B nằm trong độ lặp lại nên báo cáo như không khác biệt. Kết quả báo cáo là kết quả kỹ thuật âm tính (XII.e). Công cụ: tools/v3/danh_gia_bridge.py. | Phân tích làm sau buổi đo vì kết quả buổi 29/11 chưa được tính; trình tự không đổi (trước K2). |
 
 <table>
 <colgroup>
@@ -1170,35 +1192,36 @@ e\) **Căn cứ pháp lý:** Luật Bảo vệ dữ liệu cá nhân số 91/202
 
 **THÔNG SỐ PHIÊN BẢN ĐÓNG BĂNG**
 
-*(Hoàn thiện trước 12:00 ngày 01/12/2026)*
+*(Hoàn thiện 03/12/2026, lùi từ 01/12 – Mục XVII dòng 28)*
 
 | **Nội dung**                                                                      | **Giá trị** |
 |-----------------------------------|-------------------------------------|
-| Ngày, giờ đóng băng                                                               |             |
-| Kết quả phân nhóm (chỉ ghi mã): A-huấn luyện / A-hiệu chỉnh / B                   |             |
-| Số đáp ứng xung đạt chất lượng (trên tổng số 19)                                  |             |
-| Mô hình được chọn (dòng của bảng phân tích thành phần; phiên bản Edge Impulse)    |             |
-| Ngưỡng; k; g; loại sự kiện dài hơn 2 giây; cổng Kurtosis                          |             |
-| S_hc; thành phần (i); thành phần (ii); FP/giờ_hc của cấu hình được chọn           |             |
-| Firmware TC-02 (tên tệp, mã SHA-256)                                              |             |
-| Firmware hiệu chuẩn TC02_Hieu_chuan (phiên bản, mã SHA-256)                       |             |
-| Phép thử đồng nhất bit (số cửa sổ, độ lệch lớn nhất, thời gian suy luận lớn nhất) |             |
-| Hệ số khuếch đại TC-01; TC-02                                                     |             |
-| Chạy thử 24 giờ (tỷ lệ phút có nhật ký, số lỗi thẻ, tỷ lệ gói đến)                |             |
-| Biến thể TussiBridge dùng cho K2                                                  |             |
-| Mã ghi nhận trên kho mã nguồn (commit)                                            |             |
+| Ngày, giờ đóng băng | 03/12/2026, 11:32 (lùi từ 01/12, xem Mục XVII dòng 28) |
+| Kết quả phân nhóm (chỉ ghi mã): A-huấn luyện / A-hiệu chỉnh / B | A-huấn luyện: TNV02, TNV07, TNV09, TNV10 · A-hiệu chỉnh: TNV01, TNV12 · B: TNV03, TNV04, TNV05, TNV06, TNV08, TNV11 |
+| Số đáp ứng xung đạt chất lượng (trên tổng số 19) | 19/19 (tỉ số đỉnh trên nhiễu thấp nhất 38,8 dB ≥ 35 dB; ir_thuc/bao_cao_ir.csv) |
+| Mô hình được chọn (dòng của bảng phân tích thành phần; phiên bản Edge Impulse) | v3-2b = Impulse #7 (v2 + mẫu âm khó), dự án Edge Impulse 1156522; thư viện Arduino deployment 1.0.7, chỉnh 3 cờ thành 1.0.8 |
+| Ngưỡng; k; g; loại sự kiện dài hơn 2 giây; cổng Kurtosis | 0,85; 1; 0 s; không; không dùng (đã thử, bị loại theo VII.4) |
+| S_hc; thành phần (i); thành phần (ii); FP/giờ_hc của cấu hình được chọn | 11,6 %; 0/20; 370/1595 (23,2 %); 3,0 (ở hệ số 14 mô phỏng: 12,2 %; 1/20; 308/1595; 3,0) |
+| Firmware TC-02 (tên tệp, mã SHA-256) | tc02-van-hanh-1.3, thư mục TC02_Van_hanh: TC02_Van_hanh.ino f01b7056…85cc · tham_so.h 3d8296b0…17f8 · tham_chieu_dong_nhat.h cee5d822…fd61 · tc_nhat_ky_flash.h 29e7050e…2ba8 · tc_lenh_usb.h 3cc219f6…84be · tc_espnow_gui.h 945d199c…1b8f · tc_goi.h 3956b388…1bae (đầy đủ trong SHA256_dong_bang.txt). Thư viện TussiCount_v3_inferencing_1.0.8_bitexact.zip 4c2e5531…1df0 Mã băm đầy đủ: protocol/SHA256_dong_bang.txt; mã nguồn: firmware/TC02_Van_hanh. |
+| Firmware hiệu chuẩn TC02_Hieu_chuan (phiên bản, mã SHA-256) | K3 ghi bằng firmware ghi-usb-1.1 qua cáp USB thay cho TC02_Hieu_chuan (Mục XVII dòng 8, 28): firmware/TC02_Ghi_USB/TC02_Ghi_USB.ino, SHA-256 4b11310a7277ae7755552bdea3d1d98969f51fc1f92fb5df83eb5908423ecf84 |
+| Phép thử đồng nhất bit (số cửa sổ, độ lệch lớn nhất, thời gian suy luận lớn nhất) | 119 cửa sổ; lệch lớn nhất 0 bậc int8; suy luận lớn nhất 117 ms (qua USB/PSRAM, 02/12 12:25 bản 1.2 và 17:33 bản 1.3, điểm trùng nhau) |
+| Hệ số khuếch đại TC-01; TC-02 | 8; 14 |
+| Chạy thử 24 giờ (tỷ lệ phút có nhật ký, số lỗi thẻ, tỷ lệ gói đến) | Đang chạy 02/12 18:20 → 03/12 18:20; kiểm tra 18:36: 16/16 gói (100 %). Kết quả cuối bổ sung tối 03/12 |
+| Biến thể TussiBridge dùng cho K2 | Cả hai biến thể A, B không đạt tiêu chí nghiệm thu (XII.d) → H4 báo cáo là kết quả kỹ thuật âm tính (XII.e). Theo XII.đ, ô PĐ+B của K2 vẫn dùng biến thể có độ lợi chèn trung bình 250–1.000 Hz lớn hơn: biến thể B (B +0,13 dB, A −0,15 dB; chênh nằm trong độ lặp lại ±0,9 dB của trạng thái 0; du_lieu/2026-11-29/bridge/ket_qua_muc_XII.json, Mục XVII dòng 29) |
+| Mã ghi nhận trên kho mã nguồn (commit) | Commit gắn nhãn `dong-bang-v3` trên kho mã nguồn (mã băm commit đọc trong lịch sử git) |
 
 **PHỤ LỤC 2**
 
 **BẢNG PHÂN TÍCH THÀNH PHẦN**
 
-*(Hoàn thiện ngày 30/11/2026)*
+*(Hoàn thiện 03/12/2026; số liệu ngày 01/12/2026, ket_qua_hc_2026-12-01/bang_phan_tich_thanh_phan.md)*
 
 | **Cấu hình**                        | **Ngưỡng** | **k; g** | **(i) A-hiệu chỉnh 1–3 m** | **(ii) COUGHVID × đáp ứng xung** | **S_hc** | **FP/giờ_hc** |
 |-----------------|---------|---------|----------|-----------|---------|----------|
-| v2 (đối chứng)                      |            |          |                            |                                  |          |               |
-| v3-1: đáp ứng xung thực đo          |            |          |                            |                                  |          |               |
-| v3-2: bổ sung mẫu âm khó            |            |          |                            |                                  |          |               |
-| v3-3: bổ sung tiếng ho A-huấn luyện |            |          |                            |                                  |          |               |
-| Bổ sung bộ lọc sau phân loại        |            |          |                            |                                  |          |               |
-| Cổng Kurtosis hoặc v3b (tùy chọn)   |            |          |                            |                                  |          |               |
+| v2 (đối chứng, Impulse #3) | 0,90 | 1; 0 | 0/20 | 389/1595 (24,4 %) | 12,2 % | 4,0 |
+| v3-1: đáp ứng xung thực đo (Impulse #4) — loại | 0,90 | 2; 0 | 0/20 | 175/1595 (11,0 %) | 5,5 % | 4,0 |
+| v3-2: bổ sung mẫu âm khó (Impulse #5, chồng lên v3-1) — loại | 0,80 | 2; 0 | 0/20 | 211/1595 (13,2 %) | 6,6 % | 2,0 |
+| v3-3: bổ sung tiếng ho A-huấn luyện (Impulse #6, chồng lên v3-2) — loại | 0,85 | 2; 0 | 0/20 | 118/1595 (7,4 %) | 3,7 % | 3,0 |
+| v3-2b: v2 + mẫu âm khó (Impulse #7, nhánh đúng thứ tự, Mục XVII dòng 19) — **giữ, được chọn** | 0,85 | 1; 0 | 0/20 | 370/1595 (23,2 %) | 11,6 % | 3,0 |
+| Bổ sung bộ lọc sau phân loại | Lưới k ∈ {1; 2}, g ∈ {0; 0,5; 1} s, loại > 2 s nằm trong lưới chọn ngưỡng của từng cấu hình; cấu hình được chọn k 1, g 0, không loại | | | | | |
+| Cổng Kurtosis trên #7 (κ0 3,5–12) — loại | 0,85 | 1; 0 | 0/20 | 370/1595 (23,2 %) | 11,6 % | 3,0 |
