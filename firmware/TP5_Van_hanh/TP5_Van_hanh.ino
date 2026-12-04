@@ -39,7 +39,9 @@
 #include "khoa_tram.h"
 #include <TussiCount_v3_inferencing.h>
 
-#define PHIEN_BAN_FW "tp5-van-hanh-1.0"
+#define PHIEN_BAN_FW "tp5-van-hanh-1.1"   // 1.1 (04/12): phiếu v=2 có giờ đo; cảnh báo khi còn dùng khoá mẫu
+static const char* KHOA_MAU = "tram-thu-P5-01"; // khoá công khai trong khoa_tram_mau.h, chỉ để thử
+static bool khoaMau = false;
 static const char* GOC_PHIEU = "https://ckhaian009.github.io/TussiCount/";
 
 // ---------- Chân (Bảng 2, sơ đồ TussiPod-5) ----------
@@ -241,7 +243,7 @@ static void veCho() {
   sang(CHO);
   ledVong(0, 0, SANG_LED / 3);
   manHinh(ST77XX_BLACK, "TussiPod-5", "Tu kiem tra", "an danh", ST77XX_CYAN);
-  dongDuoi("Bam BAT DAU");
+  dongDuoi(khoaMau ? "KHOA MAU - CHI THU" : "Bam BAT DAU");
 }
 
 static void batDauDoNhiet() {
@@ -296,7 +298,7 @@ static void veCau() {
 static void raPhieu() {                        // bước 5 và 6
   soLuot++; nvs.putUInt("luot", soLuot);
   muc = tc::muc(tX10, soHo, cauHoi.ho_ngay, cauHoi.hong, cauHoi.met);
-  int n = tc::duong_dan_phieu(duongDan, sizeof duongDan, GOC_PHIEU, KHOA_TRAM, MA_TRAM, (int)(soLuot % 10000), tX10, soHo,
+  int n = tc::duong_dan_phieu(duongDan, sizeof duongDan, GOC_PHIEU, KHOA_TRAM, MA_TRAM, (int)(soLuot % 10000), gioUnix(), tX10, soHo,
                               cauHoi.ho_ngay, cauHoi.hong, cauHoi.met);
   if (n < 0) { Serial.println("LOI: khong tao duoc duong dan phieu"); veCho(); return; }
   veQR(duongDan, muc);
@@ -321,9 +323,9 @@ static void lenhUsb() {
     l.trim();
     if (l == "TP?") {
       Serial.printf("TP %s · tram %s · luot %lu · bu %.2f °C · nguong %.2f · VL6180X %s · MLX90614 %s · man hinh %s · gio %lu · "
-                    "cat dinh %llu/%llu (%.4f %%)\n", PHIEN_BAN_FW, MA_TRAM, (unsigned long)soLuot, buNhiet, nguongHo,
+                    "cat dinh %llu/%llu (%.4f %%) · khoa %s\n", PHIEN_BAN_FW, MA_TRAM, (unsigned long)soLuot, buNhiet, nguongHo,
                     coVL ? "co" : "KHONG", coMLX ? "co" : "KHONG", coManHinh ? "bat" : "tat", (unsigned long)gioUnix(),
-                    mauCatDinh, tongMauNghe, tongMauNghe ? 100.0 * mauCatDinh / tongMauNghe : 0.0);
+                    mauCatDinh, tongMauNghe, tongMauNghe ? 100.0 * mauCatDinh / tongMauNghe : 0.0, khoaMau ? "MAU" : "rieng");
     } else if (l.startsWith("BU ")) {
       float v = l.substring(3).toFloat();
       if (v > -5 && v < 8) { buNhiet = v; nvs.putFloat("bu", v); Serial.printf("BU = %.2f\n", v); } else Serial.println("BU ngoai khoang -5..8");
@@ -343,6 +345,8 @@ void setup() {
   Serial.begin(115200);
   uint32_t t = millis(); while (!Serial && millis() - t < 2000) delay(10);
   Serial.printf("\n##### TussiPod-5 %s · tram %s\n", PHIEN_BAN_FW, MA_TRAM);
+  khoaMau = strcmp(KHOA_TRAM, KHOA_MAU) == 0;
+  if (khoaMau) Serial.println("CANH BAO: dang dung KHOA MAU cong khai (khoa_tram_mau.h). Doi khoa that trong khoa_tram.h truoc nghiem thu.");
   pinMode(QUAT, OUTPUT); digitalWrite(QUAT, LOW);
   pinMode(NUT_BD, INPUT_PULLUP); pinMode(NUT_CO, INPUT_PULLUP); pinMode(NUT_KHONG, INPUT_PULLUP);
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);

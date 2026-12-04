@@ -1,6 +1,7 @@
 // Quy tắc sàng lọc, HMAC-SHA256 và đường dẫn phiếu của TussiPod-5 (TussiCount 2.0).
 // Không phụ thuộc thư viện ngoài, nên chạy được cả trên ESP32 và trên máy tính để kiểm thử.
-// Khớp với TussiWeb: chuỗi chuẩn "v=1&i=..&n=..&t=..&c=..&q=..&s=..", k = 4 byte đầu HMAC (8 ký tự hex thường).
+// Khớp với TussiWeb: chuỗi chuẩn "v=2&i=..&n=..&g=..&t=..&c=..&q=..&s=..", k = 4 byte đầu HMAC (8 ký tự hex thường).
+// g: giờ đo (giây Unix, lấy từ gói TC-01/TC-02 hoặc lệnh GIO); 0 nếu trạm chưa có giờ. Phiếu v=1 (không có g) vẫn đọc được trên web.
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
@@ -72,17 +73,19 @@ inline void hmac_sha256(const uint8_t* key, size_t klen, const uint8_t* msg, siz
 }
 
 // ---------- phiếu ----------
-// Ghi chuỗi chuẩn vào `out` và trả độ dài. Ví dụ: v=1&i=P5-01&n=0137&t=37.9&c=3&q=110&s=V
-inline int chuoi_chuan(char* out, size_t cap, const char* tram, int luot, int t_x10, int c, int ho_ngay, int hong, int met, char s) {
-  return snprintf(out, cap, "v=1&i=%s&n=%04d&t=%d.%d&c=%d&q=%d%d%d&s=%c", tram, luot, t_x10 / 10, t_x10 % 10, c, ho_ngay, hong, met, s);
+// Ghi chuỗi chuẩn vào `out` và trả độ dài. Ví dụ: v=2&i=P5-01&n=0137&g=1796360400&t=37.9&c=3&q=110&s=V
+inline int chuoi_chuan(char* out, size_t cap, const char* tram, int luot, uint32_t gio, int t_x10, int c, int ho_ngay, int hong,
+                       int met, char s) {
+  return snprintf(out, cap, "v=2&i=%s&n=%04d&g=%lu&t=%d.%d&c=%d&q=%d%d%d&s=%c", tram, luot, (unsigned long)gio, t_x10 / 10,
+                  t_x10 % 10, c, ho_ngay, hong, met, s);
 }
 
 // Đường dẫn đầy đủ: <goc>#<chuỗi chuẩn>&k=<8 hex>. Trả độ dài, hoặc -1 nếu thiếu chỗ.
-inline int duong_dan_phieu(char* out, size_t cap, const char* goc, const char* khoa, const char* tram, int luot,
+inline int duong_dan_phieu(char* out, size_t cap, const char* goc, const char* khoa, const char* tram, int luot, uint32_t gio,
                            int t_x10, int c, int ho_ngay, int hong, int met) {
   char s = muc(t_x10, c, ho_ngay, hong, met);
-  char cc[96];
-  int m = chuoi_chuan(cc, sizeof cc, tram, luot, t_x10, c, ho_ngay, hong, met, s);
+  char cc[112];
+  int m = chuoi_chuan(cc, sizeof cc, tram, luot, gio, t_x10, c, ho_ngay, hong, met, s);
   if (m <= 0 || m >= (int)sizeof cc) return -1;
   uint8_t mac[32];
   hmac_sha256((const uint8_t*)khoa, strlen(khoa), (const uint8_t*)cc, (size_t)m, mac);

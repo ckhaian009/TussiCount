@@ -1,7 +1,10 @@
-// Kiểm thử trên máy tính: g++ -std=c++17 -O2 -I../chung test_sang_loc.cpp -o test && ./test
+// Kiểm thử trên máy tính: g++ -std=c++17 -O2 -I../TP5_Van_hanh test_sang_loc.cpp -o test && ./test
 #include <cstdio>
 #include <cstring>
 #include "tc_sang_loc.h"
+#ifndef K_V2_PY
+#define K_V2_PY "1681461c"   // hmac.new(b"tram-thu-P5-01", b"v=2&i=P5-01&n=0137&g=1796360400&t=37.9&c=3&q=110&s=V", sha256)[:8]
+#endif
 
 static int dat = 0, tong = 0;
 static void ket(const char* ten, bool ok) { tong++; dat += ok; printf("[%s] %s\n", ok ? "ĐẠT" : "KHÔNG ĐẠT", ten); }
@@ -32,8 +35,14 @@ int main() {
   ket("Quy tắc sàng lọc: 20/20 tổ hợp", ok);
 
   char url[256];
-  int n = tc::duong_dan_phieu(url, sizeof url, "https://ckhaian009.github.io/TussiCount/", "tram-thu-P5-01", "P5-01", 137, 379, 3, 1, 1, 0);
+  int n = tc::duong_dan_phieu(url, sizeof url, "https://ckhaian009.github.io/TussiCount/", "tram-thu-P5-01", "P5-01", 137,
+                              1796360400UL, 379, 3, 1, 1, 0);
   printf("%s\n", url);
-  ket("Đường dẫn phiếu tạo được", n > 0);
+  ket("Đường dẫn phiếu v=2 tạo được", n > 0 && strstr(url, "#v=2&i=P5-01&n=0137&g=1796360400&t=37.9&c=3&q=110&s=V&k=") != nullptr);
+  // k tính bằng Python: hmac.new(b"tram-thu-P5-01", chuỗi chuẩn, sha256).hexdigest()[:8]
+  ket("HMAC phiếu v=2 khớp Python", strstr(url, "&k=" K_V2_PY) != nullptr);
+  n = tc::duong_dan_phieu(url, sizeof url, "https://ckhaian009.github.io/TussiCount/", "tram-thu-P5-01", "P5-01", 9999,
+                          4294967295UL, 419, 9, 3, 1, 1);
+  ket("Đường dẫn dài nhất vừa bộ đệm 200 byte của trạm", n > 0 && n < 200);
   return dat == tong ? 0 : 1;
 }
