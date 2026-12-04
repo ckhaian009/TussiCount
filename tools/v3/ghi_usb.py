@@ -131,17 +131,23 @@ def main():
     seq_truoc = None
     t_bao = time.time()
     t_cuoi_goi = time.time()
+    t_hoi = time.time()
     try:
         while True:
             k = s.read(8192)
             if k:
                 buf += k
+            if phien_ban == "?" and time.time() - t_hoi > 1.0:   # TC-02 có thể đang khởi động lại khi mở cổng: hỏi lại mỗi giây
+                s.write(b"?")
+                t_hoi = time.time()
             # gói chữ
             i = buf.find(b"TC2I")
             if i >= 0:
                 j = buf.find(b"\n", i)
                 if j > 0:
                     phien_ban = buf[i + 4:j].decode("ascii", "replace").split("|")[0]
+                    if tep is not None and tep.phien_ban == "?":
+                        tep.phien_ban = phien_ban
                     print(f"Firmware: {buf[i + 4:j].decode('ascii', 'replace')}", flush=True)
                     del buf[i:j + 1]
             # gói âm thanh
