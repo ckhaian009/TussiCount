@@ -1,12 +1,12 @@
 /*
   TP5_Van_hanh — firmware vận hành trạm tự kiểm tra ẩn danh TussiPod-5 (TussiCount 2.0, việc fk30).
   Bo: ESP32S3 Dev Module, USB CDC On Boot: Enabled, Flash 16MB, PSRAM OPI, Partition "16M Flash (3MB APP/9.9MB FATFS)".
-  Thư viện cần có: TussiCount_v3_inferencing 1.0.8 (đã cài), "Adafruit ST7735 and ST7789 Library" và "Adafruit GFX Library"
+  Thư viện cần có: TussiCount_v3_inferencing 1.0.8 (đã cài), "Adafruit ST7735 and ST7789 Library", "Adafruit GFX Library" và "VL53L0X" (Pololu)
   (Library Manager, cài kèm phụ thuộc). Mã QR do tc_qr.h tự tạo, không cần thư viện QR.
 
   Luồng 6 bước của một lượt:
     1. CHỜ        Màn hình mời bấm BẮT ĐẦU. LED vòng xanh dương nhạt.
-    2. ĐO NHIỆT   Đưa trán cách cảm biến 1,5–6 cm (VL6180X đo khoảng cách); MLX90614 lấy mẫu đến khi 8 mẫu lệch ≤ 0,3 °C.
+    2. ĐO NHIỆT   Đưa trán cách cảm biến 2–8 cm (VL53L0X đo khoảng cách); MLX90614 lấy mẫu đến khi 8 mẫu lệch ≤ 0,3 °C.
     3. NGHE HO    Ho nhẹ 2–3 lần vào ống ngậm trong 6 giây. Âm thanh chỉ nằm trong RAM, chấm bằng mô hình v3 rồi xoá ngay.
     4. HỎI        3 nhóm câu CÓ/KHÔNG: số ngày ho (1–3 câu), đau họng/sổ mũi, mệt/đau người.
     5. TÍNH MỨC   Quy tắc Xanh/Vàng/Đỏ (tc_sang_loc.h), tạo đường dẫn phiếu có mã HMAC, tạo mã QR.
@@ -37,9 +37,10 @@
 #include "tc_qr.h"
 #include "tp5_luong.h"
 #include "khoa_tram.h"
+#include <VL53L0X.h>                     // Library Manager: "VL53L0X" của Pololu
 #include <TussiCount_v3_inferencing.h>
 
-#define PHIEN_BAN_FW "tp5-van-hanh-1.1"   // 1.1 (04/12): phiếu v=2 có giờ đo; cảnh báo khi còn dùng khoá mẫu
+#define PHIEN_BAN_FW "tp5-van-hanh-1.2"   // 1.2 (05/12): cảm biến khoảng cách VL53L0X; 1.1 (04/12): phiếu v=2 có giờ đo, cảnh báo khoá mẫu
 static const char* KHOA_MAU = "tram-thu-P5-01"; // khoá công khai trong khoa_tram_mau.h, chỉ để thử
 static bool khoaMau = false;
 static const char* GOC_PHIEU = "https://ckhaian009.github.io/TussiCount/";
@@ -110,38 +111,21 @@ static void ledVong(uint8_t r, uint8_t g, uint8_t b, int so = SO_LED) {
   rmtWrite(LED_DIN, d, SO_LED * 24, RMT_WAIT_FOR_EVER);
 }
 
-// ======================================================================== VL6180X (khoảng cách) và MLX90614 (nhiệt)
-static void vlGhi(uint16_t reg, uint8_t v) {
-  Wire.beginTransmission(0x29); Wire.write(reg >> 8); Wire.write(reg & 0xFF); Wire.write(v); Wire.endTransmission();
-}
-static int vlDoc(uint16_t reg) {
-  Wire.beginTransmission(0x29); Wire.write(reg >> 8); Wire.write(reg & 0xFF);
-  if (Wire.endTransmission(false) != 0 || Wire.requestFrom((uint8_t)0x29, (uint8_t)1) != 1) return -1;
-  return Wire.read();
-}
+// ======================================================================== VL53L0X (khoảng cách) và MLX90614 (nhiệt)
+// Module thực tế là VL53L0X (cùng địa chỉ 0x29, cùng cách nối với VL6180X). Thư viện "VL53L0X" của Pololu.
+static VL53L0X tof;
 static bool vlKhoiDong() {
-  if (vlDoc(0x000) != 0xB4) return false;
-  if (vlDoc(0x016) == 1) {                     // thiết lập bắt buộc sau khi cấp điện (AN4545 của ST)
-    static const uint16_t R[][2] = {
-      {0x0207, 0x01}, {0x0208, 0x01}, {0x0096, 0x00}, {0x0097, 0xfd}, {0x00e3, 0x00}, {0x00e4, 0x04}, {0x00e5, 0x02},
-      {0x00e6, 0x01}, {0x00e7, 0x03}, {0x00f5, 0x02}, {0x00d9, 0x05}, {0x00db, 0xce}, {0x00dc, 0x03}, {0x00dd, 0xf8},
-      {0x009f, 0x00}, {0x00a3, 0x3c}, {0x00b7, 0x00}, {0x00bb, 0x3c}, {0x00b2, 0x09}, {0x00ca, 0x09}, {0x0198, 0x01},
-      {0x01b0, 0x17}, {0x01ad, 0x00}, {0x00ff, 0x05}, {0x0100, 0x05}, {0x0199, 0x05}, {0x01a6, 0x1b}, {0x01ac, 0x3e},
-      {0x01a7, 0x1f}, {0x0030, 0x00},
-      {0x0011, 0x10}, {0x010a, 0x30}, {0x003f, 0x46}, {0x0031, 0xFF}, {0x0040, 0x63}, {0x002e, 0x01}, {0x001b, 0x09},
-      {0x003e, 0x31}, {0x0014, 0x24}};
-    for (auto& x : R) vlGhi(x[0], (uint8_t)x[1]);
-    vlGhi(0x016, 0x00);
-  }
+  tof.setBus(&Wire);
+  tof.setTimeout(60);
+  if (!tof.init()) return false;               // init() kiểm tra mã chip 0xEE; sai chip thì trả false
+  tof.setMeasurementTimingBudget(33000);       // 33 ms mỗi lần đo
+  tof.startContinuous(0);
   return true;
 }
 static int vlKhoangCach() {                    // mm, hoặc -1
-  vlGhi(0x018, 0x01);
-  uint32_t t0 = millis();
-  while (((vlDoc(0x04F)) & 0x07) != 4) { if (millis() - t0 > 60) return -1; delay(2); }
-  int r = vlDoc(0x062);
-  vlGhi(0x015, 0x07);
-  return r;
+  uint16_t r = tof.readRangeContinuousMillimeters();
+  if (tof.timeoutOccurred() || r >= 8000) return -1;   // 8190/65535: ngoài tầm
+  return (int)r;
 }
 static float mlxDoc(uint8_t reg) {             // 0x06 môi trường, 0x07 vật
   Wire1.beginTransmission(0x5A); Wire1.write(reg);
@@ -250,7 +234,7 @@ static void batDauDoNhiet() {
   sang(DO_NHIET); msBatDau = millis(); doNhiet.dat_lai(); nhietTho = NAN;
   ledVong(SANG_LED, SANG_LED / 2, 0);
   manHinh(ST77XX_BLACK, "1. Do nhiet", "Dua tran sat", "cam bien");
-  dongDuoi(coVL ? "Cach 2-5 cm" : "Giu yen 3 giay");
+  dongDuoi(coVL ? "Cach 2-8 cm" : "Giu yen 3 giay");
 }
 
 static void nghe() {                           // bước 3, chặn ~6 s ghi + ~1,3 s chấm
@@ -322,9 +306,9 @@ static void lenhUsb() {
     if (ch != '\n') { if (l.length() < 40) l += ch; continue; }
     l.trim();
     if (l == "TP?") {
-      Serial.printf("TP %s · tram %s · luot %lu · bu %.2f °C · nguong %.2f · VL6180X %s · MLX90614 %s · man hinh %s · gio %lu · "
+      Serial.printf("TP %s · tram %s · luot %lu · bu %.2f °C · nguong %.2f · VL53L0X %s (%d mm) · MLX90614 %s · man hinh %s · gio %lu · "
                     "cat dinh %llu/%llu (%.4f %%) · khoa %s\n", PHIEN_BAN_FW, MA_TRAM, (unsigned long)soLuot, buNhiet, nguongHo,
-                    coVL ? "co" : "KHONG", coMLX ? "co" : "KHONG", coManHinh ? "bat" : "tat", (unsigned long)gioUnix(),
+                    coVL ? "co" : "KHONG", coVL ? vlKhoangCach() : -1, coMLX ? "co" : "KHONG", coManHinh ? "bat" : "tat", (unsigned long)gioUnix(),
                     mauCatDinh, tongMauNghe, tongMauNghe ? 100.0 * mauCatDinh / tongMauNghe : 0.0, khoaMau ? "MAU" : "rieng");
     } else if (l.startsWith("BU ")) {
       float v = l.substring(3).toFloat();
@@ -359,6 +343,7 @@ void setup() {
   Wire.begin(I2C0_SDA, I2C0_SCL, 400000);
   Wire1.begin(I2C1_SDA, I2C1_SCL, 100000);
   coVL = vlKhoiDong();
+  if (coVL) { doNhiet.kc_min = 20; doNhiet.kc_max = 80; }   // VL53L0X kém chính xác dưới ~20 mm
   coMLX = !isnan(mlxDoc(0x06));
 
   spiTft.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
@@ -375,7 +360,7 @@ void setup() {
   bool espOk = tc_gui_bat_dau(MA_TRAM, 1);
   if (espOk) esp_now_register_recv_cb(khiNhanGoi);
 
-  Serial.printf("VL6180X %s · MLX90614 %s · micro %s · mo hinh %s · bo nho %s · ESP-NOW %s · luot %lu · bu %.2f · nguong %.2f\n",
+  Serial.printf("VL53L0X %s · MLX90614 %s · micro %s · mo hinh %s · bo nho %s · ESP-NOW %s · luot %lu · bu %.2f · nguong %.2f\n",
                 coVL ? "OK" : "KHONG THAY", coMLX ? "OK" : "KHONG THAY", micOk ? "OK" : "LOI", chiSoCough >= 0 ? "OK" : "LOI",
                 (amThanh && cuaSo) ? "OK" : "LOI", espOk ? "OK" : "LOI", (unsigned long)soLuot, buNhiet, nguongHo);
   if (!micOk || chiSoCough < 0 || !amThanh || !cuaSo) {
@@ -404,7 +389,7 @@ void loop() {
       msMau = now;
       float tv = mlxDoc(0x07);
       int kc = coVL ? vlKhoangCach() : 30;
-      if (!coVL && now - msBuoc < 3000) break;  // không có VL6180X: chờ 3 s cho người dùng đặt trán
+      if (!coVL && now - msBuoc < 3000) break;  // không có VL53L0X: chờ 3 s cho người dùng đặt trán
       if (doNhiet.them(kc, tv)) {
         nhietTho = doNhiet.trung_vi(); tX10 = tp5::nhiet_x10(nhietTho + buNhiet);
         char b[24]; snprintf(b, sizeof b, "%d.%d C", tX10 / 10, tX10 % 10); dongDuoi(b, ST77XX_GREEN);
