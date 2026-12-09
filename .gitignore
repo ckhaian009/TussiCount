@@ -231,3 +231,11 @@ Claude outputs/
 
 # Khoá HMAC thật của TussiPod-5: không đưa lên kho
 firmware/TP5_Van_hanh/khoa_tram.h
+
+# 09/12/2026: số liệu đo từ bán kết tới chung kết không đưa lên GitHub (yêu cầu của trường)
+results/*
+!results/README.md
+!results/coswara_playlist.csv
+!results/coughvid_chon_3000.csv
+tools/v3/mau_so_do_tep_25-11.csv
+tools/v3/thu_tu_ghi_ho.csv
