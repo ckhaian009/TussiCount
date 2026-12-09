@@ -13,7 +13,7 @@
    COLOUR and TYPE: trắng tường #f3f2ee, xanh biển phòng #2e8a63, cam áo FPT #f26f21; Baloo 2 + Space Mono cho biển số
    LAYOUT: game trên cùng, đồng hồ âm lượng, rồi bảng chỉnh và bảng điểm như tờ thông báo */
 :root{color-scheme:light;--bg:#f3f2ee;--panel:#ffffff;--line:#dcdbd5;--ink:#1d1d1b;--mute:#66665f;--mint:#2e8a63;--lamp:#f26f21;--hot:#d9342b}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;padding:14px max(3vw,14px) 8px}
 h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800}
@@ -65,7 +65,7 @@ ol li span:last-child{font-weight:700;color:var(--lamp)}
   <h1>Ho Là <span>Nhảy</span></h1>
   <div class="sub">Trò chơi gian hàng TussiCount · Dorm B2 - KTX Trường THPT FPT Cần Thơ</div>
   <a class="chip back" href="../">← Về TussiWeb</a>
-  <div class="chip" id="chip">Chưa có đầu vào ho · dùng phím Space</div>
+  <div class="chip" id="chip">Chưa bật micro · dùng phím Space</div>
 </header>
 
 <div id="stage">
@@ -78,13 +78,14 @@ ol li span:last-child{font-weight:700;color:var(--lamp)}
 
 <main>
 <section>
-  <h2>Đầu vào ho</h2>
+  <h2>Micro của máy</h2>
   <div class="row">
     <button class="pri" id="bMic">Bật micro</button>
     <button id="bCal">Hiệu chỉnh tiếng ồn</button>
-    <button id="bSer">Nối Gateway máy ho</button>
+    
     <button id="bFs">Toàn màn hình</button>
   </div>
+  <label class="ck" hidden>Micro <select class="txt" id="dev" style="width:auto;max-width:100%"></select></label>
   <div id="msg"></div>
   <label class="sl">Ngưỡng cao hơn nền ồn<output id="oMargin"></output><input type="range" id="margin" min="3" max="35" step="1"><small>Tiếng phải to hơn nền ồn bấy nhiêu dB mới tính là ho. Gian hàng ồn mà game tự nhảy thì tăng lên.</small></label>
   <label class="sl">Độ bật (tăng đột ngột)<output id="oRise"></output><input type="range" id="rise" min="0" max="25" step="1"><small>Ho bật lên rất nhanh, còn tiếng nói và nhạc nền lên từ từ. Số này càng cao càng ít nhảy nhầm vì tiếng nói.</small></label>
@@ -92,14 +93,7 @@ ol li span:last-child{font-weight:700;color:var(--lamp)}
   <label class="ck"><input type="checkbox" id="auto"> Nền ồn tự cập nhật theo gian hàng</label>
   <label class="sl">Tốc độ chạy lúc đầu<output id="oSpeed"></output><input type="range" id="speed" min="0.6" max="1.6" step="0.05"><small>Khách nhỏ tuổi hoặc lần đầu chơi thì để thấp.</small></label>
   <label class="ck"><input type="checkbox" id="accel"> Chạy nhanh dần theo thời gian</label>
-  <details>
-    <summary>Cài cho máy ho (Gateway USB)</summary>
-    <p class="note">Cắm Gateway ESP32-S3 (giống trang Nguồn dữ liệu của TussiWeb). Mỗi gói <code>{"type":"ev",…}</code> từ máy đếm được chọn tính là một cái ho. Đóng tab TussiWeb đang giữ cổng trước khi nối ở đây.</p>
-    <div class="row"><label class="ck">Baud <select class="txt" id="baud"><option>115200</option><option>230400</option><option>460800</option><option>921600</option></select></label>
-    <label class="ck">Máy đếm <select class="txt" id="src"><option value="all">Tất cả</option><option value="TC-01">TC-01</option><option value="TC-02">TC-02</option></select></label>
-    <label class="ck">Thêm: dòng chứa chữ <input class="txt" id="pat" placeholder="(bỏ trống)"></label></div>
-    <div id="log">Chưa nối máy.</div>
-  </details>
+  
   <div class="row" style="margin-top:10px"><button id="bReset">Đặt lại mặc định</button></div>
   <p class="note">Trò chơi không ghi âm và không lưu âm thanh: nó chỉ đo độ to từng khoảnh khắc 20 ms rồi bỏ đi. Cài đặt và bảng điểm chỉ nằm trong trình duyệt của máy này.</p>
 </section>
@@ -115,7 +109,7 @@ ol li span:last-child{font-weight:700;color:var(--lamp)}
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('hln_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('hln_'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={margin:12,rise:6,cool:350,auto:true,speed:1,accel:true,baud:'115200',pat:'',src:'all'};
+const DEF={margin:12,rise:6,cool:350,auto:true,speed:1,accel:true};
 const S=Object.assign({},DEF,store.get('cfg',{}));
 const save=()=>store.set('cfg',S);
 
@@ -125,26 +119,42 @@ function bindUI(){
   for(const k of ['margin','rise','cool','speed']){const el=$(k);el.value=S[k];$('o'+k[0].toUpperCase()+k.slice(1)).textContent=fmt[k](S[k]);
     el.oninput=()=>{S[k]=+el.value;$('o'+k[0].toUpperCase()+k.slice(1)).textContent=fmt[k](S[k]);save()}}
   for(const k of ['auto','accel']){$(k).checked=S[k];$(k).onchange=()=>{S[k]=$(k).checked;save()}}
-  for(const k of ['baud','pat','src']){$(k).value=S[k];$(k).onchange=()=>{S[k]=$(k).value.trim();save()}}
-}
+  }
 bindUI();
 $('bReset').onclick=()=>{Object.assign(S,DEF);save();bindUI();say('Đã đặt lại mặc định.')};
 const say=t=>{$('msg').textContent=t};
 
 /* ---------- bắt tiếng ho bằng micro (chỉ đo độ to, không ghi âm) ---------- */
 let ac=null,an=null,buf=null,floor=-60,dbNow=-100,hist=[],lastHit=0,hits=0,cal=null;
+let stream=null,srcNode=null,hp=null;
+const BUILTIN=/macbook|built-in|tích hợp|internal/i;
+async function openMic(id){
+  const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(stream)stream.getTracks().forEach(t=>t.stop());if(srcNode)srcNode.disconnect();
+  stream=st;srcNode=ac.createMediaStreamSource(st);srcNode.connect(hp);
+  return st.getAudioTracks()[0];
+}
+async function listMics(cur){
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications');
+  const sel=$('dev');sel.innerHTML='';
+  for(const d of ds){const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Micro';sel.append(o)}
+  sel.value=cur;sel.parentElement.hidden=ds.length<2;return ds;
+}
 async function startMic(){
   if(ac){say('Micro đang bật.');return}
-  if(!navigator.mediaDevices?.getUserMedia){say('Trình duyệt hoặc khung xem này không cho dùng micro. Mở file trên Chrome/Safari qua localhost hoặc https (xem hướng dẫn).');return}
+  if(!navigator.mediaDevices?.getUserMedia){say('Trình duyệt hoặc khung xem này không cho dùng micro. Mở bằng Chrome/Safari qua https (TussiWeb) hoặc localhost.');return}
   try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     ac=new (window.AudioContext||window.webkitAudioContext)();
-    const src=ac.createMediaStreamSource(st);
-    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=250;
-    an=ac.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);
-    src.connect(hp);hp.connect(an);if(ac.state==='suspended')await ac.resume();
-    setChip();say('Micro đã bật. Nên bấm “Hiệu chỉnh tiếng ồn” một lần ở chỗ đặt máy.');
-  }catch(e){say('Không mở được micro: '+e.name+'. Kiểm tra quyền micro của trình duyệt.')}
+    hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=250;
+    an=ac.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);hp.connect(an);
+    let tr=await openMic(store.get('mic',''));
+    const ds=await listMics(tr.getSettings().deviceId);
+    // ưu tiên micro gắn sẵn của MacBook nếu đang dùng micro khác
+    const bi=ds.find(d=>BUILTIN.test(d.label));
+    if(bi&&!BUILTIN.test(tr.label)&&!store.get('mic','')){tr=await openMic(bi.deviceId);$('dev').value=bi.deviceId}
+    if(ac.state==='suspended')await ac.resume();
+    setChip();say('Đang nghe bằng: '+(tr.label||'micro mặc định')+'. Nên bấm “Hiệu chỉnh tiếng ồn” một lần ở chỗ đặt máy.');
+  }catch(e){ac=null;an=null;say('Không mở được micro: '+e.name+'. Kiểm tra quyền micro của trình duyệt.')}
 }
 function readMic(now){
   if(!an)return;
@@ -175,24 +185,7 @@ function tickCal(now){
   }
 }
 
-/* ---------- máy ho qua Web Serial ---------- */
-let port=null;
-async function startSerial(){
-  if(!('serial' in navigator)){say('Trình duyệt này không có Web Serial. Dùng Chrome hoặc Edge trên máy tính, mở qua localhost.');return}
-  try{
-    port=await navigator.serial.requestPort();await port.open({baudRate:parseInt(S.baud)||115200});
-    setChip();say('Đã nối máy ho ở '+S.baud+' baud. Mở mục “Cài cho máy ho” để xem dòng máy gửi lên.');
-    const rd=port.readable.pipeThrough(new TextDecoderStream()).getReader();let rest='';const lines=[];
-    for(;;){const {value,done}=await rd.read();if(done)break;rest+=value;let i;
-      while((i=rest.search(/\r?\n/))>=0){const ln=rest.slice(0,i).trim();rest=rest.slice(i+1).replace(/^\n/,'');if(!ln)continue;
-        lines.push(ln);if(lines.length>6)lines.shift();$('log').textContent=lines.join('\n');
-        if(isCough(ln)){lastHit=performance.now();cough('serial')}}}
-  }catch(e){say('Cổng serial: '+e.message);port=null;setChip()}
-}
-/* Gateway TussiWeb in mỗi gói một dòng JSON; sự kiện ho = {"type":"ev","src":"TC-02",...} */
-function isCough(ln){try{const o=JSON.parse(ln);if(o&&o.type==='ev')return S.src==='all'||o.src===S.src}catch(e){}
-  return !!S.pat&&ln.toUpperCase().includes(S.pat.toUpperCase())}
-function setChip(){const p=[];if(an)p.push('micro');if(port)p.push('máy ho');const c=$('chip');c.textContent=p.length?'Đang nghe: '+p.join(' + '):'Chưa có đầu vào ho · dùng phím Space';c.classList.toggle('on',p.length>0)}
+function setChip(){const p=[];if(an)p.push('micro');const c=$('chip');c.textContent=p.length?'Đang nghe: '+p.join(' + '):'Chưa bật micro · dùng phím Space';c.classList.toggle('on',p.length>0)}
 
 /* ---------- trò chơi ---------- */
 const cv=$('cv'),cx=cv.getContext('2d');const W=960,H=400,GY=330;let scale=1;
@@ -202,7 +195,7 @@ const game={state:'ready',t:0,speed:330,dist:0,obs:[],next:400,puffs:[],p:{y:GY,
 const KINDS=[{n:'dép',w:42,h:18},{n:'xô',w:34,h:40},{n:'sách',w:30,h:52},{n:'quạt',w:28,h:66},{n:'vali',w:58,h:44}];
 function reset(){Object.assign(game,{state:'run',t:0,speed:330*S.speed,dist:0,obs:[],next:500,puffs:[]});game.p={y:GY,vy:0,air:false,buf:0};hideBox()}
 function cough(src){
-  if(src==='mic'||src==='serial'){hits++;$('hits').textContent=hits}const m=$('meter');m.classList.add('hit');setTimeout(()=>m.classList.remove('hit'),160);
+  if(src==='mic'){hits++;$('hits').textContent=hits}const m=$('meter');m.classList.add('hit');setTimeout(()=>m.classList.remove('hit'),160);
   if(cal)return;jump();
 }
 function jump(){
@@ -334,7 +327,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='r
   if(e.code==='Space'){e.preventDefault();cough('key')}else if(e.key==='c'||e.key==='C')startCal();else if(e.key==='f'||e.key==='F')fs()});
 $('stage').addEventListener('pointerdown',e=>{if(e.target.tagName!=='INPUT')cough('touch')});
 const fs=()=>{const s=$('stage');(document.fullscreenElement?document.exitFullscreen():s.requestFullscreen?.())?.catch?.(()=>{})};
-$('bMic').onclick=startMic;$('bCal').onclick=startCal;$('bSer').onclick=startSerial;$('bFs').onclick=fs;
+$('bMic').onclick=startMic;$('dev').onchange=async()=>{try{const tr=await openMic($('dev').value);store.set('mic',$('dev').value);say('Đã chuyển sang: '+tr.label+'. Hiệu chỉnh lại tiếng ồn.')}catch(e){say('Không đổi được micro: '+e.name)}};$('bCal').onclick=startCal;$('bFs').onclick=fs;
 drawBoard();
 }
 </script>
