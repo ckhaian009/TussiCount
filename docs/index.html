@@ -587,7 +587,7 @@ function parseTicket(str){
   const o={};['v','i','n','g','t','c','q','s','k'].forEach(f=>{const x=p.get(f);if(x!=null)o[f]=x});
   if(o.v!=='1'&&o.v!=='2')return null;if(o.v==='2'&&!/^\d{1,10}$/.test(o.g||''))return null;
   if(o.t==null||!/^[0-3][01][01]$/.test(o.q||''))return null;
-  o.T=parseFloat(o.t);o.C=parseInt(o.c||'0',10);if(!(o.T>30&&o.T<45))return null;
+  o.T=parseFloat(o.t);o.C=parseInt(o.c||'0',10);if(!(o.T>=30&&o.T<=45))return null;   // trạm chặn nhiệt trong 30,0–45,0 °C (tp5::nhiet_x10)
   o.s=(o.s||'').toUpperCase();o.k=(o.k||'').toLowerCase();o.i=o.i||'';o.n=o.n||'';
   o.calc=level(o.T,o.C,o.q);o.G=o.v==='2'?+o.g:null;return o;
 }
