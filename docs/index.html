@@ -226,7 +226,7 @@ ol.todo{margin:0;padding-left:20px;display:grid;gap:8px}
 
 <!-- LIVE BENCHMARK -->
 <section data-view="benchmark">
-  <div class="head"><p class="lab">Chế độ trình diễn chung kết</p><h1>TC-01 và TC-02 nghe cùng một âm thanh</h1><p class="muted">Mỗi làn là một thiết bị: đường mức âm từng giây, vạch đứng là sự kiện thiết bị báo. Khi chạy kịch bản, ô dưới trục là thời điểm phát; sự kiện cách thời điểm phát không quá ±1 giây (sau khi bù độ trễ) được tính là bắt đúng.</p></div>
+  <div class="head"><p class="lab">Chế độ trình diễn chung kết</p><h1>TC-01, TC-02 và TussiPod-5 nghe cùng một âm thanh</h1><p class="muted">Mỗi làn là một thiết bị: đường mức âm từng giây, vạch đứng là sự kiện thiết bị báo. Khi chạy kịch bản, ô dưới trục là thời điểm phát; sự kiện cách thời điểm phát không quá ±1 giây (sau khi bù độ trễ) được tính là bắt đúng.</p></div>
   <div class="grid" id="lanes"></div>
   <div class="split" style="margin-top:24px">
     <div class="panel">
@@ -483,16 +483,18 @@ function renderOverview(){
 
 /* ---------- Live Benchmark ---------- */
 const bench={items:[],idx:-1,timer:null,hot:0,hotKind:null,buffers:{ho:[],noi:[]},ctx:null};
-function laneHTML(src){return `<div class="lane" data-lane="${src}"><div class="lanehead"><h3>${src} <span class="small muted">${src==='TC-01'?'mô hình v2 · bán kết':'mô hình v3 · chung kết'}</span></h3><span class="chip idle" data-st="${src}"><i></i>Chờ</span></div>
+const LANES=['TC-01','TC-02','P5-01'];   // 09/12: thêm làn TussiPod-5 (nghe liên tục lúc chờ, firmware tp5-van-hanh-1.3)
+function laneHTML(src){return `<div class="lane" data-lane="${src}"><div class="lanehead"><h3>${src} <span class="small muted">${src==='TC-01'?'mô hình v2 · bán kết':src==='P5-01'?'TussiPod-5 · nghe lúc chờ · mức âm ước lượng':'mô hình v3 · chung kết'}</span></h3><span class="chip idle" data-st="${src}"><i></i>Chờ</span></div>
 <div class="fig"><canvas data-cv="${src}"></canvas></div>
 <div class="tally"><div class="ro" style="padding:12px"><span class="lab">Bắt đúng ho</span><span class="v" data-a="${src}">–</span><span class="n" data-an="${src}"></span></div><div class="ro" style="padding:12px"><span class="lab">Báo nhầm</span><span class="v" data-b="${src}">–</span><span class="n" data-bn="${src}"></span></div><div class="ro" style="padding:12px"><span class="lab">Sự kiện 2 phút</span><span class="v" data-c="${src}">–</span><span class="n">trong khung hiển thị</span></div></div></div>`}
-$('#lanes').innerHTML=['TC-01','TC-02'].map(laneHTML).join('');
+$('#lanes').innerHTML=LANES.map(laneHTML).join('');
 const flashes={};function flash(src){flashes[src]=Date.now()}
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 function css(v){if(v==='--mono')return getComputedStyle(document.body).getPropertyValue(v).trim();probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
 function drawLanes(){
   const span=120,now=Date.now()/1000,col={teal:css('--teal'),ink:css('--ink'),muted:css('--muted'),line:css('--line'),amber:css('--amber'),grille:css('--grille')};
-  ['TC-01','TC-02'].forEach(src=>{
+  LANES.forEach(src=>{
+    const ln=document.querySelector(`[data-lane="${src}"]`);if(ln)ln.style.display=(S.mode==='sim'?src==='P5-01':!S.dev[src]&&src!=='TC-02')?'none':'';   // ẩn làn của máy chưa gửi gói nào (TC-02 luôn hiện; mô phỏng không có TussiPod)
     const cv=document.querySelector(`[data-cv="${src}"]`);if(!cv||!cv.clientWidth)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
     if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
     const top=6,bot=H-22,x=t=>W-(now-t)/span*W,y=db=>bot-(Math.min(90,Math.max(30,db))-30)/60*(bot-top);
@@ -508,7 +510,7 @@ function drawLanes(){
 }
 function score(){
   const lat=+$('#lat').value||0;
-  ['TC-01','TC-02'].forEach(src=>{
+  LANES.forEach(src=>{
     const refs=S.refs.filter(r=>r.done),ev=S.events.filter(e=>e.src===src&&bench.t0&&e.rx>=bench.t0),used=new Set();let hit=0,nHo=0,fp=0;
     refs.forEach(r=>{const c=ev.filter((e,i)=>!used.has(i)&&Math.abs(e.rx-(r.t+lat))<=r.tol).map(e=>ev.indexOf(e));
       if(r.kind==='ho'){nHo++;if(c.length){used.add(c[0]);hit++}}});
@@ -537,7 +539,7 @@ function runBench(){
   next();
 }
 function stopBench(){clearTimeout(bench.timer);bench.timer=null;bench.t1=Date.now()/1000;$('#runBtn').disabled=false;$('#stopBtn').disabled=true;
-  $('#runChip').className='chip good';$('#runChip').innerHTML='<i></i>Đã xong';$('#cue').textContent='Kịch bản đã kết thúc. Kết quả ở hai làn phía trên.';drawSeq();
+  $('#runChip').className='chip good';$('#runChip').innerHTML='<i></i>Đã xong';$('#cue').textContent='Kịch bản đã kết thúc. Kết quả ở các làn phía trên.';drawSeq();
   setTimeout(()=>{S.refs.forEach(r=>r.done=true);dirty=true},2700)}
 
 /* ---------- TussiPod-5 ---------- */
